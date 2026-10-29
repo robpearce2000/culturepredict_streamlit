@@ -75,6 +75,9 @@ the fall so the gold counter tips over in full view. Caption "£5,000 jackpot. /
 | 4. The Hunter is coming | 15.85 s | reel-4-hunter.mp4 (8.5 MB) | reel-4-hunter-sfx-only.mp4 (8.2 MB) | reel-4-hunter-cover.jpg |
 | 5. The £5,000 jackpot | 14.23 s | reel-5-jackpot.mp4 (9.1 MB) | reel-5-jackpot-sfx-only.mp4 (8.9 MB) | reel-5-jackpot-cover.jpg |
 | 6. Answer before it falls | 14.23 s | reel-6-answer.mp4 (7.0 MB) | reel-6-answer-sfx-only.mp4 (6.9 MB) | none yet |
+| 7. Teachers: Monday's starter, sorted | 16.9 s | reel-7-teachers.mp4 | reel-7-teachers-sfx-only.mp4 | none yet |
+| 8. Students: send this to your teacher | 16.9 s | reel-8-students.mp4 | reel-8-students-sfx-only.mp4 | none yet |
+| 9. Which game would you pick? | 16.9 s | reel-9-pick.mp4 | reel-9-pick-sfx-only.mp4 | none yet |
 
 Each length includes a 4 s call to action (`tools/video/reels/cta.js` and `cta.py`): the last frame dims and blurs, then the wordmark, a hook for that reel, "Turn your classroom into a game show", the gold "Play free now on Tes" button and "Link in bio" pop in, and the host slides up bottom right and waves. The tail breaks the loops of reels 1 and 3.
 
@@ -89,3 +92,9 @@ falls (a tick each second, an extra-loud last one); on the fall a white flash, "
 respiration"; then "Be honest: did you get it?" and "Tag the friend who forgot", fading out before the call to action
 (cta.py 6, "Try this with your class"). Music: the reel 5 score, which builds to the same fall. Why it is built this
 way is in `POSTING.md`.
+
+## Reels 7 to 9 (16.9 s each)
+
+Reel 2's six clean cuts on the beat (12.9 s; reels 8 and 9 in a different order), a line at the top and a pill at the
+bottom for each cut (`series.js`, `series.py`), then a 4 s end card: wordmark, "Comment GAME", "and I'll send you the
+link", "Free on Tes" and the host waving (`cta.py 7 8 9`; there is no "Link in bio" on these). Music: reel 2's score.

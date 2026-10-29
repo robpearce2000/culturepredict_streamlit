@@ -17,7 +17,7 @@ WORK = os.path.abspath(os.path.join(HERE, '..', '..', '..', 'marketing', 'reels'
 CTA = os.path.join(WORK, 'cta')
 FPS = 60
 TAIL = 4 * FPS
-REELS = {1: 'reel-1-will-it-fall', 2: 'reel-2-pov-game-show', 3: 'reel-3-oddly-satisfying', 4: 'reel-4-hunter', 5: 'reel-5-jackpot', 6: 'reel-6-answer'}
+REELS = {1: 'reel-1-will-it-fall', 2: 'reel-2-pov-game-show', 3: 'reel-3-oddly-satisfying', 4: 'reel-4-hunter', 5: 'reel-5-jackpot', 6: 'reel-6-answer', 7: 'reel-7-teachers', 8: 'reel-8-students', 9: 'reel-9-pick'}
 # when each layer arrives (frame in the tail) and how it moves in
 ARRIVE = {'wm': 4, 'head': 10, 'sub': 22, 'btn': 30, 'bio': 44}
 PIP_AT = 52   # the host slides up from the bottom right corner and waves
@@ -65,12 +65,13 @@ def build(n, name):
         os.symlink(os.path.realpath(os.path.join(src, '%05d.jpg' % i)), os.path.join(out, '%05d.jpg' % i))
     last = Image.open(os.path.join(src, '%05d.jpg' % (N - 1))).convert('RGB')
     dim = ImageEnhance.Brightness(last.filter(ImageFilter.GaussianBlur(9))).enhance(0.38)
-    layers = {k: layer(n, k) for k in ARRIVE}
+    layers = {k: layer(n, k) for k in ARRIVE if os.path.exists(os.path.join(CTA, f'{n}-{k}.png'))}   # a reel may have no "Link in bio"
     pips, px, py = pip_frames()
     for f in range(TAIL):
         k = min(1.0, f / 12.0)                                            # the picture dims and softens as the card arrives
         bg = Image.blend(last, dim, ease_out(k)).convert('RGBA')
-        for nm in ('wm', 'head', 'sub', 'btn', 'bio'): paste(bg, layers[nm], f, nm)
+        for nm in ('wm', 'head', 'sub', 'btn', 'bio'):
+            if nm in layers: paste(bg, layers[nm], f, nm)
         if f >= PIP_AT:      # the host peeks in from the bottom right corner, waving
             t = min(1.0, (f - PIP_AT) / 16.0)
             bg.paste(pips[(f - PIP_AT) % len(pips)], (px, py + int((1 - back_out(t)) * 560)), pips[(f - PIP_AT) % len(pips)])

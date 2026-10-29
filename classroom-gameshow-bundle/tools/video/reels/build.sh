@@ -20,6 +20,8 @@ node $R/render-ote.js $R/shots/reel-6-footage.json
 node $R/render-boards.js cc-star 5
 node $R/render-boards.js hh-path 5
 python3 $R/montage.py
+node $R/series.js
+python3 $R/series.py
 node $R/stills.js
 # the call to action at the end of every reel (4 s: headline for that reel, "Play free now on Tes"), added to each reel's frames
 node $R/reel6.js
@@ -41,3 +43,7 @@ python3 $R/mix.py reel-5-jackpot-cta $OUT/reel-5-jackpot.mp4 --music-wav $M/reel
 python3 $R/mix.py reel-5-jackpot-cta $OUT/reel-5-jackpot-sfx-only.mp4
 python3 $R/mix.py reel-6-answer-cta $OUT/reel-6-answer.mp4 --music-wav $M/reel-5.wav
 python3 $R/mix.py reel-6-answer-cta $OUT/reel-6-answer-sfx-only.mp4
+for r in reel-7-teachers reel-8-students reel-9-pick; do
+  python3 $R/mix.py $r-cta $OUT/$r.mp4 --music-wav $M/reel-2.wav
+  python3 $R/mix.py $r-cta $OUT/$r-sfx-only.mp4
+done

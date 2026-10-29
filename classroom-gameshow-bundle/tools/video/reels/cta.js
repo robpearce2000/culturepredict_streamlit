@@ -20,7 +20,10 @@ const REELS = {
   3: { head: 'Revision this satisfying?', sub: ALL },
   4: { head: 'Can your class outrun the Hunter?', sub: ALL },
   5: { head: 'Win the jackpot with your class', sub: ALL },
-  6: { head: 'Try this with your class', sub: ALL }
+  6: { head: 'Try this with your class', sub: ALL },
+  7: { head: 'Comment GAME', sub: "and I'll send you the link", btn: 'Free on Tes', nobio: true },
+  8: { head: 'Comment GAME', sub: "and I'll send you the link", btn: 'Free on Tes', nobio: true },
+  9: { head: 'Comment GAME', sub: "and I'll send you the link", btn: 'Free on Tes', nobio: true }
 };
 const BUTTON = 'Play free now on Tes';
 
@@ -55,10 +58,11 @@ body > :not(#cta):not(#pipbox) { display: none !important; }
     const layers = {
       wm: '<div class="wm">${W}</div>',
       head: `<div class="head"><span class="box">${t.head}</span></div>`,
-      btn: `<div class="btn"><span>${BUTTON}</span></div>`,
+      btn: `<div class="btn"><span>${t.btn || BUTTON}</span></div>`,
       bio: `<div class="bio"><span>Link in <b>bio</b></span></div>`,
       sub: `<div class="sub"><span>${t.sub.replace(/&/g, '&amp;')}</span></div>`
     };
+    if (t.nobio) delete layers.bio;
     for (const [name, html] of Object.entries(layers)) {
       await page.evaluate(([h]) => { const old = document.getElementById('cta'); if (old) old.remove(); const d = document.createElement('div'); d.id = 'cta'; d.innerHTML = h.replace('${W}', CGB.brand.wordmark()); document.body.appendChild(d); }, [html]);
       await page.waitForTimeout(250);

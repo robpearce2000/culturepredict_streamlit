@@ -74,3 +74,22 @@ first hour (early replies push the video wider). Hashtags (keep 3 to 5): `#gcse 
 Make a follow-up: post the same format with a different question every few days (Maths, History, Geography), since
 a repeatable series builds followers; change the question text in `tools/video/reels/reel6.js` and re-run `reel6.py`,
 `cta.py 6` and the `mix.py` lines for reel 6 in `build.sh` (the footage does not need re-rendering).
+
+## Reels 7 to 9: "Comment GAME and I'll send you the link"
+
+Made for teachers first (reels 8 and 9 also speak to students, who share things with their teachers). Each ends on
+"Comment GAME, and I'll send you the link", so people comment and the algorithm sees the engagement.
+
+| Reel | Hook | What it gets people to do |
+|---|---|---|
+| 7 Teachers: Monday's starter, sorted | "4 whole-class game shows · no prep, no logins · any GCSE topic · just mini whiteboards" | save it (saves are a strong signal) and comment GAME |
+| 8 Students: send this to your teacher | first half to students ("Tag your teacher"), second half answers the teacher ("yes, you can do this in class") | tag a teacher, which brings new viewers |
+| 9 Teachers & students: which game would you pick? | a number on each of the four games | comment 1, 2, 3 or 4, then GAME |
+
+Caption for all three: `Teachers: want the link? Comment GAME and I'll send it. Free on Tes, works offline, no logins.`
+(reel 8: `Students: tag the teacher who needs this. Teachers: comment GAME for the link.`)
+
+The video only asks; **something has to actually send the link.** Either reply to each comment yourself (replies help
+reach too), or use Instagram's keyword auto-reply or a tool such as ManyChat to send the Tes link when someone comments
+GAME (TikTok and YouTube have no equivalent: pin the link in a comment instead). Post one a day for three days and
+watch which hook gets the most GAME comments; make more like that one. The music is reel 2's.

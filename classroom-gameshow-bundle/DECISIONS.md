@@ -655,3 +655,7 @@ The reels used the one launcher loop under every video, which did not follow the
 ## Reel 6: a question-and-countdown reel (1.8.3)
 
 Reel 6 ("Answer before it falls") is built for sharing rather than for explaining the product: a named audience on frame 1, a famous question with a countdown that ends on the jackpot fall, a reveal with the real science, and two prompts (comment, then tag a friend) before the usual call to action. It reuses the jackpot take with its caption removed and the reel 5 score. Recording tools only; no shipped game code changed.
+
+## Reels 7 to 9: comment-for-the-link end card (1.8.3)
+
+Three more reels aimed at teachers (and students, who share to their teachers), each ending "Comment GAME and I'll send you the link" instead of "Link in bio". The video cannot send the link: the owner replies or sets up a keyword auto-reply. Recording tools only.

@@ -23,11 +23,13 @@ CUTS = [
     ('reel-5-jackpot', 'fall', 68, 4),         # +£5,000 and confetti, to the end
 ]
 
-def main():
-    out = os.path.join(WORK, 'reel-2-pov-game-show')
+def main(): build('reel-2-pov-game-show', CUTS)
+
+def build(name_out, cuts, bpm_beat=BEAT):
+    out = os.path.join(WORK, name_out)
     shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
     sounds, n = [], 0
-    for name, cue, off, nb in CUTS:
+    for name, cue, off, nb in cuts:
         d = os.path.join(WORK, name); rec = json.load(open(os.path.join(d, 'sounds.json')))
         start = max(0, (rec.get('cues', {}).get(cue, 0) if cue else 0) + off)
         length = beats(nb)
@@ -44,7 +46,8 @@ def main():
                 sounds.append(t)
         n += length
     json.dump({'t0': 0, 'frames': n, 'fps': FPS, 'sounds': sounds}, open(os.path.join(out, 'sounds.json'), 'w'))
-    print('reel-2 frames', n, f'{n / FPS:.2f}s')
+    print(name_out, 'frames', n, f'{n / FPS:.2f}s')
+    return n
 
 if __name__ == '__main__':
     main()
