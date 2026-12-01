@@ -23,11 +23,13 @@ def common(ap):
     ap.add_argument("--source", choices=["local", "classroom"], default="local",
                     help="Where class posts come from: data/posts.json (default) or your Google Classroom")
     ap.add_argument("--approval", help="review (default) | auto | auto_after:30  (overrides COVER_APPROVAL)")
+    ap.add_argument("--mode", choices=["consolidate", "keep_pace"],
+                    help="consolidate (default): revise what was taught. keep_pace: teach the next lesson from the sheet")
     ap.add_argument("--output", help="Output folder (default: ./output)")
 
 
 def make(a):
-    return Orchestrator(build_default(offline=a.offline, source=a.source, approval=a.approval,
+    return Orchestrator(build_default(offline=a.offline, source=a.source, approval=a.approval, mode=getattr(a, "mode", None),
                                       out_root=Path(a.output) if a.output else None))
 
 
@@ -76,7 +78,7 @@ def main():
         if cmd in ("reject", "feedback"):
             ap.add_argument("--note", default="", help="reason / what the cover teacher said")
         ap.add_argument("--offline", action="store_true"), ap.add_argument("--source", default="local")
-        ap.add_argument("--approval"), ap.add_argument("--output")
+        ap.add_argument("--approval"), ap.add_argument("--output"), ap.add_argument("--mode")
     else:
         common(ap)
     a = ap.parse_args(argv)
@@ -87,7 +89,7 @@ def main():
         if day.weekday() >= 5:
             raise SystemExit(f"{day:%A %d %B} is a weekend: no lessons. Use --date YYYY-MM-DD for a school day.")
         periods = [p.strip().upper() for x in (a.periods or []) for p in x.split(",") if p.strip()] or None
-        print(f"Cover Desk · {day:%A %d %B %Y} · {'OFFLINE' if a.offline else config.MODEL} · approval: {orch.svc.approval}\n")
+        print(f"Cover Desk · {day:%A %d %B %Y} · {'OFFLINE' if a.offline else config.MODEL} · approval: {orch.svc.approval} · mode: {orch.svc.mode}\n")
         orch.sync([day], a.absent, periods)
         print("\n--- status ---")
         print_status(orch)

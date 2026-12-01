@@ -1,17 +1,22 @@
 {
-  "_comment": "Fake stand-in for the iSAMS timetable. Lessons repeat every weekday unless 'days' is given. Period lengths differ on purpose.",
+  "_comment": "Fake stand-in for the iSAMS timetable. One entry per 35-minute period; consecutive periods for the same class that run back to back are merged into a DOUBLE (70 min) automatically. Lessons repeat every weekday unless 'days' is given.",
   "periods": {
-    "P1": {"start": "08:50", "end": "09:50"},
-    "P2": {"start": "09:50", "end": "10:45"},
-    "P3": {"start": "11:05", "end": "12:00"},
-    "P4": {"start": "12:00", "end": "12:55"},
-    "P5": {"start": "13:55", "end": "14:45"},
-    "P6": {"start": "14:45", "end": "15:35"}
+    "P1": {"start": "08:50", "end": "09:25"},
+    "P2": {"start": "09:25", "end": "10:00"},
+    "P3": {"start": "10:00", "end": "10:35"},
+    "P4": {"start": "10:55", "end": "11:30"},
+    "P5": {"start": "11:30", "end": "12:05"},
+    "P6": {"start": "12:05", "end": "12:40"},
+    "P7": {"start": "13:25", "end": "14:00"},
+    "P8": {"start": "14:00", "end": "14:35"},
+    "P9": {"start": "14:35", "end": "15:10"}
   },
   "lessons": [
     {"teacher": "Mr Pearce", "period": "P1", "class_id": "9B1", "room": "S3"},
-    {"teacher": "Mr Pearce", "period": "P2", "class_id": "10B2", "room": "S3"},
+    {"teacher": "Mr Pearce", "period": "P2", "class_id": "9B1", "room": "S3"},
     {"teacher": "Mr Pearce", "period": "P3", "class_id": "9B2", "room": "S3"},
-    {"teacher": "Mr Pearce", "period": "P5", "class_id": "9B4", "room": "S3"}
+    {"teacher": "Mr Pearce", "period": "P4", "class_id": "10B2", "room": "S3"},
+    {"teacher": "Mr Pearce", "period": "P5", "class_id": "9B4", "room": "S3"},
+    {"teacher": "Mr Pearce", "period": "P6", "class_id": "9B4", "room": "S3"}
   ]
 }

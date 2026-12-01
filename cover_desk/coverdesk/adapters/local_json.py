@@ -30,21 +30,36 @@ class LocalAbsences(AbsenceProvider):
 
 
 class LocalTimetable(TimetableProvider):
+    """Timetable entries are per period (as iSAMS gives them). Consecutive periods for the same class that
+    run back to back (no break between) are merged into ONE lesson, so a double is 70 min, a single 35."""
+
     def __init__(self, data_dir: Path):
         self.data = _load(data_dir / "timetable.json")
 
+    def _minutes(self, period: str) -> int:
+        p = self.data["periods"][period]
+        return int((datetime.strptime(p["end"], "%H:%M") - datetime.strptime(p["start"], "%H:%M")).total_seconds() // 60)
+
     def get_lessons(self, teacher, day, periods):
         weekday = day.strftime("%a")  # Mon, Tue, ...
-        lessons = []
-        for rec in self.data["lessons"]:
-            if rec["teacher"] != teacher or weekday not in rec.get("days", ["Mon", "Tue", "Wed", "Thu", "Fri"]):
-                continue
-            if periods is not None and rec["period"] not in periods:
-                continue
+        order = list(self.data["periods"])
+        entries = sorted((r for r in self.data["lessons"]
+                          if r["teacher"] == teacher and weekday in r.get("days", ["Mon", "Tue", "Wed", "Thu", "Fri"])),
+                         key=lambda r: order.index(r["period"]))
+        lessons: list[Lesson] = []
+        for rec in entries:
             p = self.data["periods"][rec["period"]]
-            mins = int((datetime.strptime(p["end"], "%H:%M") - datetime.strptime(p["start"], "%H:%M")).total_seconds() // 60)
-            lessons.append(Lesson(day, rec["period"], p["start"], p["end"], mins, rec["class_id"], rec.get("room", "")))
-        return sorted(lessons, key=lambda l: l.start)
+            prev = lessons[-1] if lessons else None
+            if (prev and prev.class_id == rec["class_id"] and order.index(rec["period"]) == order.index(prev.periods[-1]) + 1
+                    and prev.end == p["start"]):
+                prev.periods.append(rec["period"])
+                prev.end = p["end"]
+                prev.minutes += self._minutes(rec["period"])
+            else:
+                lessons.append(Lesson(day, rec["period"], p["start"], p["end"], self._minutes(rec["period"]),
+                                      rec["class_id"], rec.get("room", "")))
+        # a lesson is covered if ANY of its periods is in the absence (you don't split a double between two people)
+        return [l for l in lessons if periods is None or any(x in periods for x in l.periods)]
 
 
 class LocalClasses(ClassProvider):
@@ -64,6 +79,7 @@ class LocalClasses(ClassProvider):
             send_needs=list(c.get("send_needs", [])), prior_attainment=c.get("prior_attainment", ""),
             behaviour_notes=list(c.get("behaviour_notes", [])),
             tier=c.get("tier") or config.tier_for_set(c["set"]),
+            cover_mode=c.get("cover_mode", ""),
         )
 
     def get_posts(self, class_id: str, limit: int = 6) -> list[Post]:

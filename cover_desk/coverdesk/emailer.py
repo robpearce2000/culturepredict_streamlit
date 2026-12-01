@@ -29,7 +29,7 @@ def _btn(href, label, colour):
 
 def _facts_rows(rec):
     rows = [("Class", f"{rec['class_name']} (Year {rec['year']} {rec['subject'].title()}, Set {rec['set']}, {rec['size']} pupils)"),
-            ("When", f"{_day(rec):%A %d %B}, {rec['period']}, {rec['start']}–{rec['end']}"),
+            ("When", f"{_day(rec):%A %d %B}, {rec.get('label', rec['period'])} ({rec.get('kind', 'single')}, {rec.get('minutes', '')} min), {rec['start']}–{rec['end']}"),
             ("Room", rec.get("room") or "see timetable"),
             ("Lesson", rec["title"])]
     return rows
@@ -55,7 +55,7 @@ def build_cover_email(rec: dict, docx_path: Path, now: datetime, kind: str = "ne
     """kind: new | updated | reassigned (pack re-sent to a new cover teacher)"""
     prefix = {"new": "Cover pack", "updated": "UPDATED cover pack (replaces the earlier one)",
               "reassigned": "Cover pack (you are now covering)"}[kind]
-    subject = f"{prefix}: {rec['class_name']} {_day(rec):%a %d %b} {rec['period']} ({rec['start']}–{rec['end']}) – {rec['title']}"
+    subject = f"{prefix}: {rec['class_name']} {_day(rec):%a %d %b} {rec.get('label', rec['period'])} ({rec['start']}–{rec['end']}) – {rec['title']}"
     facts = "\n".join(f"  {k}: {v}" for k, v in _facts_rows(rec))
     done = _mailto(rec["id"], "DONE", "Optional: anything the teacher should know?")
     part = _mailto(rec["id"], "PART", "Where did you get up to? Anything the teacher should know?")
@@ -80,7 +80,7 @@ def build_cover_email(rec: dict, docx_path: Path, now: datetime, kind: str = "ne
 
 
 def build_retraction_email(rec: dict, to: str, to_name: str, why: str, now: datetime) -> EmailMessage:
-    subject = f"CANCELLED: cover pack {rec['class_name']} {_day(rec):%a %d %b} {rec['period']}"
+    subject = f"CANCELLED: cover pack {rec['class_name']} {_day(rec):%a %d %b} {rec.get('label', rec['period'])}"
     text = (f"Hello {to_name},\n\n{why}\n\n" + "\n".join(f"  {k}: {v}" for k, v in _facts_rows(rec)) +
             "\n\nPlease disregard the earlier pack for this lesson.\n")
     htm = f"<p>Hello {html.escape(to_name)},</p><p>{html.escape(why)}</p>{_table(_facts_rows(rec))}<p>Please disregard the earlier pack for this lesson.</p>"
@@ -88,7 +88,7 @@ def build_retraction_email(rec: dict, to: str, to_name: str, why: str, now: date
 
 
 def build_reviewer_email(rec: dict, review_html: Path, to: str, now: datetime, reasons: list[str]) -> EmailMessage:
-    subject = f"REVIEW NEEDED: {rec['class_name']} {_day(rec):%a %d %b} {rec['period']} ({rec['start']}) – {rec['title']}"
+    subject = f"REVIEW NEEDED: {rec['class_name']} {_day(rec):%a %d %b} {rec.get('label', rec['period'])} ({rec['start']}) – {rec['title']}"
     approve = _mailto(rec["id"], "APPROVE", "")
     reject = _mailto(rec["id"], "REJECT", "Reason (optional):")
     why = reasons or ["Approval mode requires a person's OK."]

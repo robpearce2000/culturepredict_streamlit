@@ -27,6 +27,12 @@ STATE_DIR = DATA_DIR / ".state"
 INBOX_DIR = Path(os.getenv("COVER_INBOX_DIR", DATA_DIR / "inbox"))
 WORKERS = int(os.getenv("COVER_WORKERS", "4"))
 
+# What a cover lesson does by default:
+#   consolidate = practise what the class has ALREADY been taught (safest; doesn't disturb the teacher's sequence)
+#   keep_pace   = teach the next scheme lesson from the sheet (riskier; best for confident top sets)
+# Override per class with "cover_mode" in classes.json, or per run with --mode.
+LESSON_MODE = os.getenv("COVER_MODE", "consolidate")
+
 # Which differentiation tier each set gets. Override per class with "tier" in classes.json.
 TIER_BY_SET = {1: "stretch", 2: "core", 3: "core", 4: "supported"}
 DEFAULT_TIER = "supported"  # sets 5 and below

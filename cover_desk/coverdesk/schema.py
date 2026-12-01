@@ -30,6 +30,7 @@ PACK_SCHEMA = _obj({
         "sections": {"type": "array", "items": _obj({
             "kind": {"type": "string", "enum": ["starter", "main", "challenge", "plenary"]},
             "title": _S,
+            "reading": _S,  # short box of facts pupils need for this activity ("" if none)
             "instructions": _S,
             "questions": {"type": "array", "items": _QUESTION},
         })},

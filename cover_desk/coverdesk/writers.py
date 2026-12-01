@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from abc import ABC, abstractmethod
 
-from . import checks, config
+from . import checks, config, limits
 from .models import PackContext
 from .prompts import SYSTEM, build_user_message
 from .schema import PACK_SCHEMA
@@ -72,26 +72,25 @@ class OfflinePackWriter(PackWriter):
 
     def write(self, ctx: PackContext, feedback: list[str] | None = None) -> dict:
         sl, m = ctx.plan.scheme_lesson, ctx.lesson.minutes
-        kws = sl.get("keywords", [])
-        settle, pack_away = 5, 5
-        main = m - settle - pack_away - 10 - 5
-        timeline = [
-            ("Settle and register", settle, "Greet pupils at the door, take the register, hand out sheets.", "Sit, take out pen and ruler."),
-            ("Starter", 10, "Read the starter instructions aloud. Keep it silent.", "Answer the starter questions alone."),
-            ("Main task", main, "Walk the room. Read the task instructions aloud once.", "Work through the main task."),
-            ("Review answers", 5, "Read out the answers page slowly. Pupils mark in a different colour.", "Mark and correct."),
-            ("Pack away", pack_away, "Collect sheets. Dismiss row by row.", "Pack away and leave quietly."),
-        ]
+        lim = limits.limits_for(m, ctx.profile.tier)
+        settle, away = lim["settle_minutes"], lim["packaway_minutes"]
+        mark = 5 if m <= 45 else 10
+        work = m - settle - away - mark
+        kws = sl.get("keywords", [])[: lim["max_questions"]]
+        rows = [("Settle and register", settle, "Greet pupils at the door, take the register, hand out sheets.", "Sit, take out pen and ruler."),
+                ("Work on the sheet", work, "Read the instructions aloud once. Walk the room.", "Work through the sheet silently."),
+                ("Mark the answers", mark, "Read the answers page aloud slowly.", "Mark in a different colour."),
+                ("Pack away", away, "Collect sheets. Dismiss row by row.", "Pack away and leave quietly.")]
         questions = [{"number": str(i + 1), "text": f"What does the keyword '{k['word']}' mean?", "marks": 1}
                      for i, k in enumerate(kws)]
-        pack = {
+        return {
             "title": sl["title"], "learning_objective": (sl.get("objectives") or [""])[0],
             "supervisor_sheet": {
-                "lesson_in_one_line": f"OFFLINE TEST PACK (not written by Claude): {sl['title']}.",
+                "lesson_in_one_line": f"OFFLINE TEST PACK (not written by Claude): {ctx.plan.mode} of '{sl['title']}'.",
                 "before_pupils_arrive": ["Print the pupil sheet (one per pupil)."],
                 "start_of_lesson_steps": ["Greet at the door.", "Take the register.", "Hand out sheets.", "Read the objective aloud."],
-                "timeline": [{"phase": a, "minutes": b, "supervisor_does": c, "pupils_do": d} for a, b, c, d in timeline],
-                "behaviour_notes": list(ctx.profile.behaviour_notes) or ["Calm, firm, fair."],
+                "timeline": [{"phase": a, "minutes": b, "supervisor_does": c, "pupils_do": d} for a, b, c, d in rows],
+                "behaviour_notes": list(ctx.profile.behaviour_notes)[:3] or ["Calm, firm, fair."],
                 "early_finishers": ["Write a 3-sentence summary of today's lesson."],
                 "if_things_go_wrong": ["Contact the department office."],
                 "end_of_lesson": ["Collect work and leave it on the teacher's desk."],
@@ -99,15 +98,14 @@ class OfflinePackWriter(PackWriter):
             "pupil_sheet": {
                 "word_bank": [k["word"] for k in kws] if ctx.profile.tier == "supported" else [],
                 "sentence_starters": ["This means..."] if ctx.profile.tier == "supported" else [],
-                "sections": [{"kind": "main", "title": "Keyword check", "instructions": "Answer in full sentences.",
+                "sections": [{"kind": "main", "title": "Keyword check", "reading": "", "instructions": "Answer in full sentences.",
                               "questions": questions}],
             },
-            "keywords": [{"word": k["word"], "meaning": k["meaning"]} for k in kws],
+            "keywords": [{"word": k["word"], "meaning": k["meaning"]} for k in sl.get("keywords", [])],
             "answers": [{"number": str(i + 1), "answer": k["meaning"]} for i, k in enumerate(kws)],
             "_warnings": ["OFFLINE mode: this pack was not written by Claude."],
             "_offline": True,
         }
-        return pack
 
 
 class ReviewedPackWriter(PackWriter):

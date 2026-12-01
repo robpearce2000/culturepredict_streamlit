@@ -48,6 +48,32 @@ No API key yet? Test the plumbing for free with `--offline` (writes a plain pack
 Other options: `--date today | tomorrow | 2026-12-02`, `--output some/folder`. Weekends are refused.
 Cost: roughly one API call per lesson (the model/effort are set in `.env`: `COVER_MODEL`, `COVER_EFFORT`).
 
+## Singles, doubles and how much work to set
+
+The timetable lists one entry per 35-minute period. **Consecutive periods for the same class, back to back, are merged into one lesson**: a single is 35 min, a double is 70. Timings, clock times, the pack size and the email subject ("P1–P2, double, 70 min") all follow the real length. If the teacher is absent for either half of a double, the whole double is covered (cover can be allocated against either period).
+
+**Packs are deliberately small, and the size scales with the lesson.** The caps are in `coverdesk/limits.py` (edit to taste) and are enforced in code, not just requested:
+
+| | Single (35 min) | Double (70 min) |
+|---|---|---|
+| Pupil activities | max 2 | max 3 |
+| Questions (supported sets get ~25% fewer) | max 8 | max 14 |
+| Supervisor sheet words | max 230 | max 300 |
+| Timeline blocks | max 4 | max 5 |
+| Settle-in / pack-away | 3 / 2 min | 5 / 5 min |
+| Pupil sheet | 1 side | up to 2 sides |
+
+Marks per question are capped by set: supported 2, core 4, stretch 6. Supported classes get closed one-line questions, a word bank and sentence starters, and no extended writing or challenge section.
+
+**Two modes** (`COVER_MODE` in `.env`, `--mode`, or `"cover_mode"` per class in `classes.json`):
+
+| Mode | What the lesson is | Use for |
+|---|---|---|
+| `consolidate` (**default**) | Retrieval and practice of what the class has **already been taught**. Nothing new is introduced, so a wrong "where are they up to" guess is harmless and it never disturbs the teacher's sequence. Repeat covers step back through earlier lessons rather than repeating. Part-finished lessons aren't revised; it uses the lesson before. | Almost everyone |
+| `keep_pace` | Teaches the next scheme lesson from the sheet (a short "Read" box gives pupils the facts). | A class you trust to self-study, e.g. set 1 |
+
+The welcome-back note tells the teacher which mode was used and what to teach next. The accuracy examiner also now asks "could a non-specialist run this?": anything that makes the supervisor explain science or judge an answer is an error.
+
 ## What's in a pack
 
 - **Page 1, supervisor sheet** (fits one page): class/room/times, pupil/EAL/SEND counts, exact words to say at the start, start-of-lesson steps, a clock-timed timeline that adds up to the lesson length, behaviour notes for this class, early finishers, "if things go wrong", end of lesson.
@@ -109,7 +135,7 @@ Other commands: `python run.py status`, `review`, `approve ID`, `reject ID --not
 ## Tests
 
 ```bash
-python -m unittest discover -s tests -v     # 24 scenarios; no API key or network needed
+python -m unittest discover -s tests -v     # 35 scenarios; no API key or network needed
 ```
 
 ## Connect Google Classroom (read-only)
@@ -140,7 +166,7 @@ python run.py --absent "Mr Pearce" --date tomorrow --periods P1 P3 P5 --source c
 |---|---|---|
 | `schemes/year9_biology.yaml` | (stays a file) | Change lessons, keywords, facts. **The pack sticks to your `key_content`**, so keep it accurate. File name pattern: `year{Y}_{subject}.yaml` |
 | `absences.json` | iSAMS absences + cover | Teacher, `date` (`tomorrow` or `YYYY-MM-DD`), periods, who covers which period |
-| `timetable.json` | iSAMS timetable | Period times (lesson length is worked out from these) and each teacher's classes |
+| `timetable.json` | iSAMS timetable | Period times and one entry per period per class (doubles are detected automatically) |
 | `classes.json` | iSAMS sets/profiles | Set, size, EAL/SEND **counts** and needs, behaviour notes. Set → tier is in `coverdesk/config.py` (1 stretch, 2–3 core, 4+ supported) or give a class `"tier"` |
 | `posts.json` | Google Classroom (`--source classroom`) | Recent posts for the default local mode. A post with `"scheme_lesson": "enz-3"` says that lesson was taught; add `"status": "partial"` if it wasn't finished |
 

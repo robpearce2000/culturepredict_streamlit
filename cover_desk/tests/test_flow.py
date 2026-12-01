@@ -64,10 +64,10 @@ class Base(unittest.TestCase):
                 for d in (date_, *also)]
         (self.data / "absences.json").write_text(json.dumps({"absences": recs if present else []}))
 
-    def make(self, approval="auto", writer=None, locator=None):
+    def make(self, approval="auto", writer=None, locator=None, mode="keep_pace"):
         s = Services(LocalAbsences(self.data), LocalTimetable(self.data), LocalClasses(self.data), YamlScheme(self.data),
                      writer or self.writer, self.mail, self.tmp / "out", StateStore(self.data / ".state" / "s.json"),
-                     locator=locator or KeywordLocator(), approval=approval, reviewers=[HOD], workers=3,
+                     locator=locator or KeywordLocator(), approval=approval, mode=mode, reviewers=[HOD], workers=3,
                      now=lambda: self.now, log=lambda *_: None)
         return Orchestrator(s)
 
@@ -187,12 +187,12 @@ class TestChanges(Base):
 class TestSameClassSequence(Base):
     def test_two_lessons_same_class_same_day_are_consecutive(self):
         tt = json.loads((self.data / "timetable.json").read_text())
-        tt["lessons"].append({"teacher": "Mr Pearce", "period": "P4", "class_id": "9B1", "room": "S3"})
+        tt["lessons"].append({"teacher": "Mr Pearce", "period": "P7", "class_id": "9B1", "room": "S3"})
         (self.data / "timetable.json").write_text(json.dumps(tt))
-        self.set_absence(periods=("P1", "P4"), covers={"P1": ("A", "a@example.org"), "P4": ("B", "b@example.org")})
+        self.set_absence(periods=("P1", "P7"), covers={"P1": ("A", "a@example.org"), "P7": ("B", "b@example.org")})
         self.orch = self.make(); self.sync()
-        self.assertEqual((self.rec("P1")["lesson_id"], self.rec("P4")["lesson_id"]), ("enz-3", "enz-4"))
-        self.assertIn("Continues after cover lesson", self.rec("P4")["position_note"])
+        self.assertEqual((self.rec("P1")["lesson_id"], self.rec("P7")["lesson_id"]), ("enz-3", "enz-4"))
+        self.assertIn("Continues after cover lesson", self.rec("P7")["position_note"])
 
 
 class TestLoop(Base):
@@ -240,14 +240,108 @@ class TestLoop(Base):
     def test_return_note_sent_once_after_last_lesson(self):
         self.sync(); self.reply("20261202-P1-mrpearce", "DONE", "okafor@example.org", "Lovely class")
         self.reply("20261202-P3-mrpearce", "PART", "hale@example.org")
-        self.now = datetime(2026, 12, 2, 14, 0); self.orch.send_return_notes()
-        self.assertEqual(self.mail.subjects("pearce@example.org"), [])  # P5 not over yet
-        self.now = datetime(2026, 12, 2, 15, 0); self.orch.send_return_notes(); self.orch.send_return_notes()
+        self.now = datetime(2026, 12, 2, 12, 0); self.orch.send_return_notes()
+        self.assertEqual(self.mail.subjects("pearce@example.org"), [])  # P5-P6 not over yet
+        self.now = datetime(2026, 12, 2, 13, 0); self.orch.send_return_notes(); self.orch.send_return_notes()
         notes = [m for m in self.mail.sent if m["To"] == "pearce@example.org"]
         self.assertEqual(len(notes), 1)
         body = notes[0].get_body(("plain",)).get_content()
         self.assertIn("Lovely class", body); self.assertIn("Finish 'Digestive enzymes'", body)
         self.assertNotIn("Priya", body)
+
+
+class TestLessonLengths(Base):
+    def test_doubles_and_singles_detected(self):
+        self.sync()
+        p1, p3, p5 = self.rec("P1"), self.rec("P3"), self.rec("P5")
+        self.assertEqual((p1["kind"], p1["minutes"], p1["periods"], p1["label"]), ("double", 70, ["P1", "P2"], "P1–P2"))
+        self.assertEqual((p3["kind"], p3["minutes"], p3["label"]), ("single", 35, "P3"))
+        self.assertEqual((p5["kind"], p5["minutes"]), ("double", 70))
+        self.assertIn("P1–P2", " ".join(self.mail.subjects("okafor@example.org")))
+
+    def test_absent_for_one_half_of_a_double_covers_whole_lesson(self):
+        self.set_absence(periods=("P2",), covers={"P2": ("Ms Okafor", "okafor@example.org")}); self.sync()
+        r = self.rec("P1"); self.assertEqual(r["minutes"], 70); self.assertEqual(r["cover_email"], "okafor@example.org")
+
+    def test_timeline_must_match_each_length(self):
+        self.orch = self.make("review"); self.sync()
+        for period, mins in (("P1", 70), ("P3", 35)):
+            r = self.rec(period); self.assertEqual(sum(t["minutes"] for t in json.loads(Path(r["docx"]).with_suffix(".json").read_text())["supervisor_sheet"]["timeline"]), mins)
+
+
+class TestConsolidate(Base):
+    def test_consolidate_revises_last_taught_not_next(self):
+        self.orch = self.make(mode="consolidate"); self.sync()
+        r = self.rec("P1")
+        self.assertEqual((r["mode"], r["lesson_id"]), ("consolidate", "enz-2"))  # 9B1 was last taught enz-2
+        self.assertEqual(r["resume_title"], "Digestive enzymes")
+        self.assertEqual(self.rec("P3")["lesson_id"], "enz-2")  # 9B2 part-finished enz-3: only revise what was FULLY taught
+
+    def test_consolidate_does_not_advance_the_class(self):
+        self.orch = self.make(mode="consolidate")
+        self.set_absence(periods=("P1",), covers={"P1": ("A", "a@example.org")}, date_="2026-12-03", also=("2026-12-02",))
+        self.sync([DAY, DAY2])
+        self.assertEqual(self.rec("P1", "20261202")["lesson_id"], "enz-2")
+        # next day: not a repeat of enz-2, and not new content either: steps back to enz-1
+        self.assertEqual(self.rec("P1", "20261203")["lesson_id"], "enz-1")
+
+    def test_class_override_keeps_pace(self):
+        c = json.loads((self.data / "classes.json").read_text())
+        for x in c["classes"]:
+            if x["class_id"] == "9B1": x["cover_mode"] = "keep_pace"
+        (self.data / "classes.json").write_text(json.dumps(c))
+        self.orch = self.make(mode="consolidate"); self.sync()
+        self.assertEqual((self.rec("P1")["mode"], self.rec("P1")["lesson_id"]), ("keep_pace", "enz-3"))
+        self.assertEqual(self.rec("P3")["mode"], "consolidate")
+
+    def test_return_note_says_revision(self):
+        self.orch = self.make(mode="consolidate"); self.sync()
+        self.now = datetime(2026, 12, 2, 13, 0); self.orch.send_return_notes()
+        body = [m for m in self.mail.sent if m["To"] == "pearce@example.org"][0].get_body(("plain",)).get_content()
+        self.assertIn("Revision of", body); self.assertIn("Carry on with 'Digestive enzymes'", body)
+
+
+class TestSizeCaps(unittest.TestCase):
+    def _ctx(self, minutes_period, set_no):
+        from datetime import date as d
+        from coverdesk.models import CoverTeacher, PackContext, Position
+        from coverdesk.progress import plan_cover_lessons
+        l = LocalTimetable(config.DATA_DIR).get_lessons("Mr Pearce", d(2026, 12, 2), [minutes_period])[0]
+        cls = {1: "9B1", 2: "9B2", 4: "9B4"}[set_no]
+        prof = LocalClasses(config.DATA_DIR).get_profile(cls); sc = YamlScheme(config.DATA_DIR).get_scheme(9, "biology")
+        return PackContext(l, prof, plan_cover_lessons(sc, Position(1, "complete", "x"), 1, "consolidate")[0], sc, [], "Mr Pearce", CoverTeacher("X"))
+
+    def _pack(self, ctx, n_questions, sections=1, marks=1, words_per_block=8):
+        m = ctx.lesson.minutes; lim = __import__("coverdesk.limits", fromlist=["x"]).limits_for(m, ctx.profile.tier)
+        base = OfflinePackWriter().write(ctx)
+        qs = [{"number": str(i + 1), "text": "q", "marks": marks} for i in range(n_questions)]
+        base["pupil_sheet"]["sections"] = [{"kind": "main", "title": f"A{i}", "reading": "", "instructions": "x", "questions": qs if i == 0 else []} for i in range(sections)]
+        base["answers"] = [{"number": q["number"], "answer": "a"} for q in qs]
+        base["pupil_sheet"]["word_bank"], base["pupil_sheet"]["sentence_starters"] = list("abcdefg"), list("abc")
+        return base
+
+    def test_single_is_held_to_a_smaller_size_than_double(self):
+        from coverdesk.checks import check_pack
+        single, double = self._ctx("P3", 2), self._ctx("P1", 1)
+        self.assertEqual(check_pack(self._pack(double, 12, sections=3), double), [])      # fine for a 70-min double
+        probs = check_pack(self._pack(single, 12, sections=3), single)                      # too much for a 35-min single
+        self.assertTrue(any("questions" in p for p in probs)); self.assertTrue(any("activities" in p for p in probs))
+
+    def test_marks_cap_for_supported(self):
+        from coverdesk.checks import check_pack
+        ctx = self._ctx("P5", 4)
+        self.assertTrue(any("marks" in p for p in check_pack(self._pack(ctx, 5, marks=4), ctx)))
+
+    def test_supervisor_word_cap_scales(self):
+        from coverdesk.checks import check_pack
+        single = self._ctx("P3", 2)
+        p = self._pack(single, 4); p["supervisor_sheet"]["behaviour_notes"] = ["word " * 100] * 3
+        self.assertTrue(any("maximum is 230" in x or "behaviour notes" in x for x in check_pack(p, single)))
+
+    def test_offline_pack_timeline_adds_up_for_both_lengths(self):
+        for per, mins in (("P3", 35), ("P1", 70)):
+            ctx = self._ctx(per, 2)
+            self.assertEqual(sum(t["minutes"] for t in OfflinePackWriter().write(ctx)["supervisor_sheet"]["timeline"]), mins)
 
 
 class FakeExaminer(Examiner):

@@ -21,7 +21,7 @@ from .emailer import (build_alert_email, build_cover_email, build_retraction_ema
 from .examiner import ClaudeExaminer, Examiner, NullExaminer
 from .models import Absence, CoverTeacher, Lesson, PackContext
 from .position import ClaudeLocator, KeywordLocator, PositionLocator
-from .progress import locate_position, merge_positions, plan_cover_lessons, planned_positions
+from .progress import locate_position, merge_positions, plan_cover_lessons, planned_positions, recent_consolidated
 from .review_page import write_review_page
 from .store import StateStore
 from .writers import ClaudePackWriter, OfflinePackWriter, PackWriter, ReviewedPackWriter
@@ -41,6 +41,7 @@ class Services:
     store: StateStore
     locator: PositionLocator | None = None
     approval: str = config.APPROVAL
+    mode: str = config.LESSON_MODE  # default cover mode: consolidate | keep_pace
     reviewers: list[str] = field(default_factory=lambda: list(config.REVIEWER_EMAILS))
     workers: int = config.WORKERS
     now: Callable[[], datetime] = datetime.now
@@ -48,7 +49,8 @@ class Services:
 
 
 def build_default(offline: bool = False, data_dir: Path | None = None, out_root: Path | None = None,
-                  source: str = "local", approval: str | None = None, state_path: Path | None = None) -> Services:
+                  source: str = "local", approval: str | None = None, state_path: Path | None = None,
+                  mode: str | None = None) -> Services:
     """source: 'local' = class posts from data/posts.json; 'classroom' = read Google Classroom."""
     data_dir = data_dir or config.DATA_DIR
     out_root = out_root or config.OUTPUT_DIR
@@ -63,7 +65,7 @@ def build_default(offline: bool = False, data_dir: Path | None = None, out_root:
         schemes=YamlScheme(data_dir), writer=writer, mailer=EmlPreviewMailer(out_root / "outbox"),
         out_dir=out_root, store=StateStore(state_path or (data_dir / ".state" / "state.json")),
         locator=KeywordLocator() if offline else ClaudeLocator(),
-        approval=approval or config.APPROVAL,
+        approval=approval or config.APPROVAL, mode=mode or config.LESSON_MODE,
     )
 
 
@@ -118,7 +120,9 @@ class Orchestrator:
                 for lesson in svc.timetable.get_lessons(ab.teacher, day, periods or ab.periods):
                     if day == now.date() and datetime.fromisoformat(f"{day}T{lesson.end}") <= now:
                         continue  # already over
-                    cover = ab.cover.get(lesson.period) or CoverTeacher("Cover supervisor (not yet allocated)")
+                    # cover may be allocated against any period of a double
+                    cover = next((ab.cover[p] for p in lesson.periods if p in ab.cover),
+                                 CoverTeacher("Cover supervisor (not yet allocated)"))
                     fp = hashlib.sha1(f"{lesson.class_id}|{lesson.start}|{lesson.end}|{lesson.room}".encode()).hexdigest()[:12]
                     i = pack_id(day, lesson.period, ab.teacher)
                     out[i] = Desired(lesson, ab, cover, i, fp)
@@ -128,7 +132,7 @@ class Orchestrator:
         for rec in self.store.packs():
             in_scope = (date.fromisoformat(rec["day"]) in days and rec["status"] in ACTIVE
                         and (not teacher or rec["teacher"].lower() == teacher.lower())
-                        and (not periods or rec["period"] in periods))
+                        and (not periods or any(p in periods for p in rec.get("periods", [rec["period"]]))))
             if in_scope and rec["id"] not in desired:
                 self.log(f"  {rec['id']}: no longer in iSAMS (absence cancelled or lesson removed): withdrawing.")
                 self._retract(rec, "Cover for this lesson is no longer needed.", now)
@@ -152,15 +156,18 @@ class Orchestrator:
                 extras = planned_positions(self.store.packs(), scheme, lesson.class_id,
                                            (lesson.day.isoformat(), lesson.start), d.id)
                 position = merge_positions(base_cache[lesson.class_id], extras)
-                plan = plan_cover_lessons(scheme, position, 1)[0]
+                mode = profile.cover_mode or svc.mode
+                recent = recent_consolidated(self.store.packs(), lesson.class_id, (lesson.day.isoformat(), lesson.start), d.id)
+                plan = plan_cover_lessons(scheme, position, 1, mode, recent)[0]
             except Exception as e:
                 self._fail(d, f"could not plan: {e}", now, old)
                 continue
             rec = self._new_record(d, profile, plan, old, now)
             self.store.put(rec)  # visible to the planning of this class's next lesson
             ctx = PackContext(lesson, profile, plan, scheme, svc.classes.get_posts(lesson.class_id), d.absence.teacher, d.cover)
-            self.log(f"▸ {lesson.day:%a} {lesson.period} {profile.name} (set {profile.set_number}, {profile.tier}) → "
-                     f"'{plan.scheme_lesson['title']}' [{lesson.minutes} min, cover: {d.cover.name}]"
+            self.log(f"▸ {lesson.day:%a} {lesson.label} {profile.name} (set {profile.set_number}, {profile.tier}) → "
+                     f"{'REVISION of ' if plan.mode == 'consolidate' else ''}'{plan.scheme_lesson['title']}' "
+                     f"[{lesson.kind}, {lesson.minutes} min, cover: {d.cover.name}]"
                      + ("  (REGENERATING)" if why == "regenerate" else ""))
             self.log(f"    position: {plan.position_note}")
             jobs.append((d, rec, ctx))
@@ -187,7 +194,8 @@ class Orchestrator:
         L = d.lesson
         rec = {
             "id": d.id, "teacher": d.absence.teacher, "teacher_email": d.absence.teacher_email,
-            "day": L.day.isoformat(), "period": L.period, "start": L.start, "end": L.end, "minutes": L.minutes,
+            "day": L.day.isoformat(), "period": L.period, "periods": L.periods, "label": L.label, "kind": L.kind,
+            "mode": plan.mode, "resume_title": (plan.resume_lesson or {}).get("title", ""), "start": L.start, "end": L.end, "minutes": L.minutes,
             "room": L.room, "class_id": L.class_id, "class_name": profile.name, "year": profile.year,
             "subject": profile.subject, "set": profile.set_number, "size": profile.size, "tier": profile.tier,
             "lesson_id": plan.scheme_lesson["id"], "lesson_title": plan.scheme_lesson["title"],
@@ -386,6 +394,10 @@ class Orchestrator:
                 outcome = (r.get("feedback") or {}).get("outcome")
                 if r["status"] != "sent":
                     covered, next_step = "No pack was delivered", "Check what the class did with the cover teacher or department."
+                elif r.get("mode") == "consolidate":
+                    covered = f"Revision of '{r['lesson_title']}' (nothing new taught)"
+                    next_step = (f"Check with {r['cover_name']}: they reported a problem. " if outcome == "problem" else "") + \
+                        f"Carry on with '{r['resume_title']}'." if r.get("resume_title") else "Carry on with your plan."
                 else:
                     covered = r["lesson_title"]
                     if outcome == "part":

@@ -24,6 +24,8 @@ class Absence:
 
 @dataclass
 class Lesson:
+    """One lesson as the class experiences it. A double is two (or more) consecutive timetable periods
+    for the same class, merged: period = the first one, periods = all of them, minutes = total length."""
     day: date
     period: str
     start: str  # "HH:MM"
@@ -31,6 +33,19 @@ class Lesson:
     minutes: int
     class_id: str
     room: str = ""
+    periods: list[str] = field(default_factory=list)
+
+    def __post_init__(self):
+        if not self.periods:
+            self.periods = [self.period]
+
+    @property
+    def label(self) -> str:
+        return self.period if len(self.periods) == 1 else f"{self.periods[0]}–{self.periods[-1]}"
+
+    @property
+    def kind(self) -> str:
+        return {1: "single", 2: "double"}.get(len(self.periods), "extended")
 
 
 @dataclass
@@ -48,6 +63,7 @@ class ClassProfile:
     prior_attainment: str
     behaviour_notes: list[str]
     tier: str
+    cover_mode: str = ""  # "" = use the default; "consolidate" | "keep_pace"
 
 
 @dataclass
@@ -67,6 +83,10 @@ class CoverPlan:
     continuing: bool  # True if the class only part-finished this lesson
     position_note: str
     confident: bool = True  # False -> the department should check the starting point
+    mode: str = "keep_pace"  # "keep_pace" teaches the next lesson; "consolidate" practises what was already taught
+    mixed_review: bool = False  # consolidate several taught lessons together
+    review_lessons: list = field(default_factory=list)  # earlier taught lessons for a retrieval starter
+    resume_lesson: dict | None = None  # what the teacher should teach when they return
 
 
 @dataclass

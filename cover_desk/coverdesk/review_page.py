@@ -32,7 +32,7 @@ def write_review_page(rec: dict, pack: dict, path: Path) -> Path:
 h1{{color:#1f3a5f}} table{{border-collapse:collapse;width:100%}} td,th{{border:1px solid #ccc;padding:5px;vertical-align:top}}
 .box{{border-left:5px solid {status_col};background:#f6f8fb;padding:8px 14px;margin:12px 0}} a.b{{display:inline-block;padding:8px 14px;color:#fff;text-decoration:none;border-radius:6px;margin-right:8px;font-weight:bold}}</style></head><body>
 <h1>{E(pack['title'])}</h1>
-<p><b>{E(rec['class_name'])}</b> · Year {rec['year']} {E(rec['subject'].title())} · Set {rec['set']} ({E(rec['tier'])}) · {rec['day']} {E(rec['period'])} {rec['start']}–{rec['end']} ({rec['minutes']} min)<br>
+<p><b>{E(rec['class_name'])}</b> · Year {rec['year']} {E(rec['subject'].title())} · Set {rec['set']} ({E(rec['tier'])}) · {rec['day']} {E(rec.get('label', rec['period']))} ({E(rec.get('kind', ''))}) {rec['start']}–{rec['end']} ({rec['minutes']} min) · mode: {E(rec.get('mode', ''))}<br>
 Absent: {E(rec['teacher'])} · Cover: {E(rec['cover_name'])} &lt;{E(rec['cover_email'] or 'not allocated')}&gt;</p>
 <p><a class='b' style='background:#2e7d32' href='{mt('APPROVE')}'>Approve and send</a><a class='b' style='background:#c62828' href='{mt('REJECT')}'>Reject</a>
 <small>or: <code>python run.py approve {E(rec['id'])}</code></small></p>

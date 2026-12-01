@@ -89,7 +89,7 @@ def build_docx(pack: dict, ctx: PackContext, path: Path) -> Path:
     st.font.size = Pt(10)
 
     L, P, S = ctx.lesson, ctx.profile, pack["supervisor_sheet"]
-    _footer(doc, f"{config.SCHOOL_NAME} · Cover Desk · {P.name} · {L.day:%a %d %b %Y} {L.period}")
+    _footer(doc, f"{config.SCHOOL_NAME} · Cover Desk · {P.name} · {L.day:%a %d %b %Y} {L.label}")
 
     # ===================== PAGE 1: SUPERVISOR SHEET =====================
     t = doc.add_table(rows=1, cols=1)
@@ -106,13 +106,13 @@ def build_docx(pack: dict, ctx: PackContext, path: Path) -> Path:
     info.style = "Table Grid"
     cells = [
         ("Class", f"{P.name} (Year {P.year} {P.subject.title()}, Set {P.set_number})"),
-        ("When", f"{L.day:%A %d %B} · {L.period} · {L.start}–{L.end} ({L.minutes} min)"),
+        ("When", f"{L.day:%A %d %B} · {L.label} ({L.kind}, {L.minutes} min) · {L.start}–{L.end}"),
         ("Room", L.room or "see timetable"),
         ("Covering for", ctx.absent_teacher),
         ("Pupils", f"{P.size} · {P.eal_count} EAL · {P.send_count} SEND"),
         ("Cover teacher", ctx.cover_teacher.name),
         ("Level", {"stretch": "Stretch (high attaining)", "core": "Core", "supported": "Supported"}[P.tier]),
-        ("Print", "Pages 2+ : one pupil sheet each"),
+        ("Lesson type", "Revision of work already taught" if ctx.plan.mode == "consolidate" else "New content from the sheet"),
     ]
     for i, (k, v) in enumerate(cells):
         cell = info.rows[i // 4].cells[i % 4]
@@ -212,6 +212,11 @@ def build_docx(pack: dict, ctx: PackContext, path: Path) -> Path:
     for s in ps["sections"]:
         label = {"starter": "Starter", "main": "Task", "challenge": "Challenge", "plenary": "Plenary"}[s["kind"]]
         _heading(doc, f"{label}: {s['title']}", 12, 10)
+        if s.get("reading", "").strip():
+            box = doc.add_table(rows=1, cols=1)
+            box.style = "Table Grid"
+            _shade(box.rows[0].cells[0], "FFF8E1")
+            _cell_text(box.rows[0].cells[0], ("Remember: " if ctx.plan.mode == "consolidate" else "Read: ") + s["reading"], size=10)
         p = doc.add_paragraph(s["instructions"])
         p.runs[0].italic = True
         for q in s["questions"]:
