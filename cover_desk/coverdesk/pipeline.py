@@ -15,7 +15,8 @@ from .adapters.scheme_yaml import YamlScheme
 from .docx_writer import build_docx
 from .emailer import build_email
 from .models import CoverTeacher, PackContext
-from .progress import plan_cover_lessons
+from .position import ClaudeLocator, KeywordLocator, PositionLocator
+from .progress import locate_position, plan_cover_lessons
 from .writers import ClaudePackWriter, OfflinePackWriter, PackWriter
 
 
@@ -28,16 +29,25 @@ class Services:
     writer: PackWriter
     mailer: Mailer
     out_dir: Path
+    locator: PositionLocator | None = None
 
 
-def build_default(day: date, offline: bool = False, data_dir: Path | None = None, out_root: Path | None = None) -> Services:
+def build_default(day: date, offline: bool = False, data_dir: Path | None = None, out_root: Path | None = None,
+                  source: str = "local") -> Services:
+    """source: 'local' = class posts from data/posts.json; 'classroom' = read Google Classroom."""
     data_dir = data_dir or config.DATA_DIR
     out_dir = (out_root or config.OUTPUT_DIR) / day.isoformat()
+    local = LocalClasses(data_dir)
+    classes = local
+    if source == "classroom":
+        from .adapters.google_classroom import GoogleClassroomClasses
+        classes = GoogleClassroomClasses(local, local.course_ids(), secrets_dir=data_dir / ".google")
     return Services(
-        absences=LocalAbsences(data_dir), timetable=LocalTimetable(data_dir), classes=LocalClasses(data_dir),
+        absences=LocalAbsences(data_dir), timetable=LocalTimetable(data_dir), classes=classes,
         schemes=YamlScheme(data_dir),
         writer=OfflinePackWriter() if offline else ClaudePackWriter(),
         mailer=EmlPreviewMailer(out_dir), out_dir=out_dir,
+        locator=KeywordLocator() if offline else ClaudeLocator(),
     )
 
 
@@ -65,15 +75,25 @@ def run(svc: Services, day: date, teacher: str | None = None, periods: list[str]
         for class_id, class_lessons in by_class.items():
             profile = svc.classes.get_profile(class_id)
             scheme = svc.schemes.get_scheme(profile.year, profile.subject)
-            posts = svc.classes.get_posts(class_id)
-            plans = plan_cover_lessons(scheme, posts, len(class_lessons))
+            try:
+                posts = svc.classes.get_posts(class_id)
+                position = locate_position(scheme, posts, svc.locator)
+            except Exception as e:  # don't guess a starting point if the stream can't be read
+                print(f"✗ {profile.name}: could not work out where the class is up to: {e}\n")
+                results.append({"period": ",".join(l.period for l in class_lessons), "class": profile.name,
+                                "lesson": "(skipped)", "docx": "-", "email": "-", "warnings": [str(e)]})
+                continue
+            plans = plan_cover_lessons(scheme, position, len(class_lessons))
 
             for lesson, plan in zip(class_lessons, plans):
                 cover = ab.cover.get(lesson.period) or CoverTeacher("Cover supervisor (not yet allocated)")
                 ctx = PackContext(lesson, profile, plan, scheme, posts, ab.teacher, cover)
                 print(f"▸ {lesson.period} {profile.name} (set {profile.set_number}, {profile.tier}) "
                       f"→ '{plan.scheme_lesson['title']}'  [{lesson.minutes} min, cover: {cover.name}]")
+                print(f"    position: {plan.position_note}")
                 pack = svc.writer.write(ctx)
+                if not plan.confident:
+                    pack.setdefault("_warnings", []).insert(0, f"CHECK STARTING POINT: {plan.position_note}")
 
                 stem = f"{day:%Y-%m-%d}_{lesson.period}_{profile.name}_cover_pack"
                 docx_path = build_docx(pack, ctx, svc.out_dir / f"{stem}.docx")

@@ -58,6 +58,28 @@ timings add up exactly; supervisor sheet word limit; no equipment/practical word
 
 Practical lessons in the scheme (`practical: true`) are turned into results-analysis lessons using the data you put in `practical_results`.
 
+## Connect Google Classroom (read-only)
+
+Cover Desk can read each class's Classroom stream to see where the class is up to:
+
+```bash
+python run.py --absent "Mr Pearce" --date tomorrow --periods P1 P3 P5 --source classroom
+```
+
+**One-off setup (about 10 minutes):**
+
+1. Go to console.cloud.google.com → create a project (use your school Google account) → **APIs & Services → Library → Google Classroom API → Enable**.
+2. **OAuth consent screen**: choose **Internal** if you're on a school Google Workspace (no Google review needed). Add the scopes listed in `coverdesk/adapters/google_classroom.py` (all `…readonly`).
+3. **Credentials → Create credentials → OAuth client ID → Desktop app**. Download the JSON, save it as `data/.google/credentials.json`.
+4. Run the command above. A browser opens the first time: sign in **as the teacher** and allow access. A `token.json` is saved next to it (git-ignored) and reused.
+5. Courses are matched by class name (a course called "Year 9 Biology 9B1" matches class `9B1`). If a name doesn't match exactly one course, it stops and lists your courses; put the id in `classes.json` as `"classroom_course_id"` for that class.
+
+**How it decides where a class is up to:** it reads the newest announcements, assignments and materials (teacher-written content only), then Claude compares them with your scheme of work and answers "last lesson taught, complete or partial, confidence, evidence". The evidence line is printed in the terminal and in the pack. A post containing a scheme lesson id (e.g. `enz-3`) is trusted outright, so you can tag posts to be certain. If confidence isn't "high" (or the stream can't be read) the pack gets a **CHECK STARTING POINT** warning, and if the class can't be matched at all that class is skipped rather than guessed.
+
+**What it never reads:** pupil submissions, grades or comments. **Pupil names:** if the roster scope is granted, names are fetched only to blank them out of post text (`[pupil]`) on your laptop before anything goes to Claude.
+
+**School IT note:** many Workspace admins restrict which apps can use Classroom data. If sign-in says the app is blocked, ask your admin to allow your own OAuth client (or, later, use a service account with domain-wide delegation). The consent screen type, scopes and data-protection sign-off are their call.
+
 ## Edit the data (all in `data/`)
 
 | File | Replaces later | Edit to… |
@@ -66,7 +88,7 @@ Practical lessons in the scheme (`practical: true`) are turned into results-anal
 | `absences.json` | iSAMS absences + cover | Teacher, `date` (`tomorrow` or `YYYY-MM-DD`), periods, who covers which period |
 | `timetable.json` | iSAMS timetable | Period times (lesson length is worked out from these) and each teacher's classes |
 | `classes.json` | iSAMS sets/profiles | Set, size, EAL/SEND **counts** and needs, behaviour notes. Set → tier is in `coverdesk/config.py` (1 stretch, 2–3 core, 4+ supported) or give a class `"tier"` |
-| `posts.json` | iSAMS/Teams class posts | Recent posts. A post with `"scheme_lesson": "enz-3"` says that lesson was taught; add `"status": "partial"` if it wasn't finished |
+| `posts.json` | Google Classroom (`--source classroom`) | Recent posts for the default local mode. A post with `"scheme_lesson": "enz-3"` says that lesson was taught; add `"status": "partial"` if it wasn't finished |
 
 **Where is a class up to?** The newest post naming a scheme lesson decides: `complete` → next lesson; `partial` → finish that lesson. If one class is missed twice in a day it gets consecutive lessons. The post text is also given to Claude (e.g. "pupils muddle substrate and product").
 
@@ -86,7 +108,9 @@ coverdesk/adapters/base.py   interfaces: AbsenceProvider, TimetableProvider, Cla
 coverdesk/adapters/local_json.py   fake iSAMS (JSON)         → later: iSAMS REST API
 coverdesk/adapters/scheme_yaml.py  scheme of work (YAML)
 coverdesk/adapters/mail_preview.py .eml/.html preview        → later: Microsoft Graph sendMail from the shared mailbox
-coverdesk/progress.py        where is the class up to
+coverdesk/adapters/google_classroom.py  Google Classroom reader (read-only, name redaction)
+coverdesk/progress.py        where is the class up to (tags first, then the locator)
+coverdesk/position.py        ClaudeLocator reads the Classroom stream; KeywordLocator for offline
 coverdesk/prompts.py         the instructions to Claude (tune the style here)
 coverdesk/writers.py         ClaudePackWriter (real) / OfflinePackWriter (test)
 coverdesk/checks.py          the rule checks
@@ -98,6 +122,6 @@ To go live later you write `IsamsAbsences(AbsenceProvider)` etc. and a `GraphMai
 
 ## Known limits (honest list)
 
-- The real Claude call has **not been run against a live key yet** (I built and tested everything else, including the retry loop with a fake client). Run it once and read the three packs critically before trusting it.
+- The real Claude calls and the real Google Classroom login have **not been run live** (no key or Google account in my environment). I tested both with fake clients, including name redaction and position-finding from untagged posts. Run it once and read the three packs critically before trusting it.
 - Checks are mechanical. They can't verify the science: a teacher must read the first packs for accuracy against AQA, and the spec reference in the sample scheme should be verified against your spec map.
 - "One page" is enforced by a word limit and tested in LibreOffice; check page 1 in Word the first time.

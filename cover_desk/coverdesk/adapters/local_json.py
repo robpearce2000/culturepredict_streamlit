@@ -52,6 +52,9 @@ class LocalClasses(ClassProvider):
         self.classes = {c["class_id"]: c for c in _load(data_dir / "classes.json")["classes"]}
         self.posts = _load(data_dir / "posts.json")["posts"]
 
+    def course_ids(self) -> dict[str, str]:
+        return {cid: c["classroom_course_id"] for cid, c in self.classes.items() if c.get("classroom_course_id")}
+
     def get_profile(self, class_id: str) -> ClassProfile:
         c = self.classes[class_id]
         # Whitelist fields explicitly: anything else in the source record (e.g. a pupil list) is ignored.

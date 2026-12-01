@@ -65,6 +65,7 @@ class CoverPlan:
     next_lesson: dict | None
     continuing: bool  # True if the class only part-finished this lesson
     position_note: str
+    confident: bool = True  # False -> the department should check the starting point
 
 
 @dataclass
@@ -76,3 +77,12 @@ class PackContext:
     posts: list[Post]
     absent_teacher: str
     cover_teacher: CoverTeacher
+
+
+@dataclass
+class Position:
+    """Where a class is up to. idx = index (in the scheme) of the last lesson taught, or None."""
+    idx: int | None
+    status: str  # "complete" | "partial"
+    note: str
+    confident: bool = True
