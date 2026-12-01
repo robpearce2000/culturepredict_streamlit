@@ -1,0 +1,15 @@
+{
+  "_comment": "Fake class-post stream. 'scheme_lesson' (optional) names the scheme lesson the post says was taught; 'status' is 'complete' (default) or 'partial'. Real version: read from iSAMS/Teams class posts. Keep pupil names out of posts.",
+  "posts": [
+    {"class_id": "9B1", "date": "2026-11-27", "author": "Mr Pearce", "scheme_lesson": "enz-2",
+     "text": "Finished lock and key model. Good discussion on why an enzyme only works on one substrate. Next: digestive enzymes. HW: define 'complementary' and 'specific'."},
+    {"class_id": "9B1", "date": "2026-11-24", "author": "Mr Pearce", "scheme_lesson": "enz-1",
+     "text": "Intro to enzymes as biological catalysts. Used catalase as the example."},
+    {"class_id": "9B2", "date": "2026-11-27", "author": "Mr Pearce", "scheme_lesson": "enz-3", "status": "partial",
+     "text": "Covered amylase and protease and where they are made. Ran out of time before lipase and bile, so we pick those up next. Several pupils muddling 'substrate' and 'product'."},
+    {"class_id": "9B2", "date": "2026-11-25", "author": "Mr Pearce", "scheme_lesson": "enz-2",
+     "text": "Lock and key model done. Class understood active site."},
+    {"class_id": "9B4", "date": "2026-11-26", "author": "Mr Pearce", "scheme_lesson": "enz-1",
+     "text": "Introduced enzymes as catalysts. Spent a lot of time on what 'substrate' means. Pupils like the scissors-cutting-paper analogy. Please keep language very simple."}
+  ]
+}

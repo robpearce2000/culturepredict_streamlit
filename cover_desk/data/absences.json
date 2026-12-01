@@ -1,0 +1,15 @@
+{
+  "_comment": "Fake stand-in for iSAMS absence + cover allocation. 'date' may be 'today', 'tomorrow' or YYYY-MM-DD. No absence reason is stored on purpose.",
+  "absences": [
+    {
+      "teacher": "Mr Pearce",
+      "date": "tomorrow",
+      "periods": ["P1", "P3", "P5"],
+      "cover": {
+        "P1": {"name": "Ms Okafor", "email": "okafor@example.org", "subject_specialist": false},
+        "P3": {"name": "Mr Hale", "email": "hale@example.org", "subject_specialist": false},
+        "P5": {"name": "Mrs Brennan", "email": "brennan@example.org", "subject_specialist": true}
+      }
+    }
+  ]
+}

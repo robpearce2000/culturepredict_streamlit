@@ -1,0 +1,149 @@
+# Department scheme of work: Year 9 Biology. EDIT ME.
+# One entry per lesson, in teaching order. The cover tool takes the lesson after the one the
+# class's latest post names (posts.json -> scheme_lesson).
+#
+# Fields per lesson:
+#   id, title            (required)
+#   summary              one line, used as "what they did last lesson"
+#   objectives           list
+#   key_content          the FACTS the cover pack may teach (keep this accurate: Claude is told to stick to it)
+#   keywords             [{word, meaning}] all appear in the pack
+#   misconceptions       things pupils commonly get wrong
+#   practical: true      -> becomes a results-analysis lesson; supply practical_results
+#   practical_results    {description, columns, rows, notes} real or realistic data to analyse
+unit: "Enzymes and digestion"
+year: 9
+subject: biology
+spec_reference: "AQA GCSE Biology 8461, 4.2.2 Animal tissues, organs and organ systems (enzymes and digestion). Verify exact sub-points against your department's spec map."
+lessons:
+  - id: enz-1
+    title: "What are enzymes?"
+    summary: "Enzymes are biological catalysts made of protein; they speed up reactions and are not used up."
+    objectives:
+      - "State that enzymes are biological catalysts and are made of protein."
+      - "Use the words substrate, product and active site correctly."
+    key_content:
+      - "A catalyst speeds up a chemical reaction and is not used up in the reaction."
+      - "Enzymes are biological catalysts: they speed up reactions in living things."
+      - "Enzymes are proteins. They are long chains of amino acids folded into a particular shape."
+      - "The substrate is the molecule the enzyme acts on. The product is what is made."
+      - "The active site is the part of the enzyme where the substrate fits."
+      - "Example: catalase breaks down hydrogen peroxide (a harmful waste product of cells) into water and oxygen."
+      - "Example: amylase breaks down starch into sugars (maltose)."
+    keywords:
+      - {word: "enzyme", meaning: "A protein that speeds up a chemical reaction in a living thing."}
+      - {word: "catalyst", meaning: "Something that speeds up a reaction and is not used up."}
+      - {word: "substrate", meaning: "The molecule an enzyme works on."}
+      - {word: "product", meaning: "What is made at the end of a reaction."}
+      - {word: "active site", meaning: "The part of the enzyme where the substrate fits."}
+      - {word: "protein", meaning: "A large molecule made of amino acids; enzymes are proteins."}
+    misconceptions:
+      - "Enzymes are living things (they are molecules, so not alive)."
+      - "Enzymes are used up in the reaction (they are not)."
+  - id: enz-2
+    title: "Lock and key: why enzymes are specific"
+    summary: "The lock and key model: only a substrate with a complementary shape fits the active site."
+    objectives:
+      - "Explain the lock and key model."
+      - "Explain why an enzyme only works on one type of substrate (specificity)."
+    key_content:
+      - "Each enzyme has an active site with a particular shape."
+      - "Only a substrate with a complementary (matching) shape fits into the active site. This is why enzymes are specific."
+      - "In the lock and key model the substrate is the key and the enzyme's active site is the lock."
+      - "When the substrate fits, an enzyme-substrate complex forms, the reaction happens, and the product(s) are released."
+      - "The enzyme is not changed by the reaction, so it can be used again."
+    keywords:
+      - {word: "specific", meaning: "Only works on one type of substrate."}
+      - {word: "complementary", meaning: "Having a matching shape that fits together."}
+      - {word: "enzyme-substrate complex", meaning: "The enzyme and substrate joined together while the reaction happens."}
+      - {word: "lock and key model", meaning: "A model where the substrate fits the enzyme's active site like a key fits a lock."}
+      - {word: "active site", meaning: "The part of the enzyme where the substrate fits."}
+    misconceptions:
+      - "The substrate and the active site are the same thing."
+      - "Enzymes can work on any substrate."
+  - id: enz-3
+    title: "Digestive enzymes"
+    summary: "Amylase, protease and lipase break down starch, protein and fat; bile helps."
+    objectives:
+      - "Name the three main digestive enzymes, what they break down and what they make."
+      - "State where they are made and the role of bile."
+    key_content:
+      - "Digestion breaks down large, insoluble food molecules into small, soluble molecules that can be absorbed into the blood."
+      - "Amylase (a carbohydrase) breaks down starch into sugars (maltose). Made in the salivary glands, pancreas and small intestine."
+      - "Protease breaks down proteins into amino acids. Made in the stomach, pancreas and small intestine."
+      - "Lipase breaks down lipids (fats and oils) into glycerol and fatty acids. Made in the pancreas and small intestine."
+      - "Bile is made in the liver and stored in the gallbladder. It is released into the small intestine. Bile is NOT an enzyme."
+      - "Bile is alkaline: it neutralises acid from the stomach so the enzymes in the small intestine work well."
+      - "Bile emulsifies fat (breaks large droplets into small droplets). This gives a bigger surface area for lipase to work on."
+    keywords:
+      - {word: "digestion", meaning: "Breaking down large food molecules into small ones."}
+      - {word: "amylase", meaning: "Enzyme that breaks down starch into sugars."}
+      - {word: "protease", meaning: "Enzyme that breaks down proteins into amino acids."}
+      - {word: "lipase", meaning: "Enzyme that breaks down fats into glycerol and fatty acids."}
+      - {word: "bile", meaning: "Liquid made in the liver that neutralises acid and breaks fat into small droplets."}
+      - {word: "emulsify", meaning: "Break large fat droplets into many small droplets."}
+    misconceptions:
+      - "Bile is an enzyme (it is not; it does not chemically break down fat)."
+      - "Amylase is only found in the mouth (also pancreas and small intestine)."
+      - "All digestion happens in the stomach."
+  - id: enz-4
+    title: "Temperature and enzyme activity"
+    summary: "Enzyme rate rises with temperature up to an optimum, then falls as the enzyme is denatured."
+    practical: true
+    objectives:
+      - "Describe how temperature affects the rate of an enzyme-controlled reaction."
+      - "Explain the shape of the graph using the words optimum and denatured."
+    key_content:
+      - "As temperature increases, particles move faster and collide more often, so the rate increases."
+      - "Each enzyme has an optimum temperature where its rate is highest."
+      - "Above the optimum, the shape of the active site changes. The substrate no longer fits. The enzyme is denatured."
+      - "Denaturing is permanent: the enzyme cannot go back to its shape. (Denatured does not mean 'dead': enzymes are not alive.)"
+    practical_results:
+      description: "A class investigated the enzyme amylase from bacteria. Starch and amylase were mixed at different temperatures. The rate of reaction was found from how quickly the starch was broken down."
+      columns: ["Temperature (°C)", "Rate of reaction (arbitrary units)"]
+      rows: [[10, 2], [20, 4], [30, 8], [40, 12], [50, 5], [60, 0]]
+      notes: "Optimum for this enzyme is about 40 °C. Pupils plot a line graph by hand with a ruler."
+    keywords:
+      - {word: "optimum", meaning: "The best (temperature or pH) where the enzyme works fastest."}
+      - {word: "denatured", meaning: "When the active site has changed shape so the enzyme no longer works."}
+      - {word: "rate of reaction", meaning: "How fast a reaction happens."}
+      - {word: "active site", meaning: "The part of the enzyme where the substrate fits."}
+    misconceptions:
+      - "Enzymes are 'killed' by heat (they are denatured; they were never alive)."
+      - "Cold temperatures denature enzymes (they just slow down)."
+  - id: enz-5
+    title: "pH and enzyme activity"
+    summary: "Each enzyme has an optimum pH; extremes of pH denature it."
+    practical: true
+    objectives:
+      - "Describe how pH affects the rate of an enzyme-controlled reaction."
+      - "Explain why different enzymes have different optimum pH values."
+    key_content:
+      - "Each enzyme has an optimum pH where its rate is highest."
+      - "Too acidic or too alkaline changes the shape of the active site and the enzyme is denatured."
+      - "Different enzymes work in different places, so they have different optimum pH values: protease in the stomach (pepsin) works best in acid (about pH 2); amylase works best at about pH 7."
+    practical_results:
+      description: "A class investigated the enzyme amylase using starch solution at different pH values at the same temperature."
+      columns: ["pH", "Rate of reaction (arbitrary units)"]
+      rows: [[2, 1], [4, 3], [5, 6], [6, 9], [7, 12], [8, 8], [10, 2], [12, 0]]
+      notes: "Optimum for this amylase is about pH 7."
+    keywords:
+      - {word: "pH", meaning: "A number that shows how acidic or alkaline something is."}
+      - {word: "acid", meaning: "A substance with a pH below 7."}
+      - {word: "alkali", meaning: "A substance with a pH above 7."}
+      - {word: "optimum", meaning: "The best (temperature or pH) where the enzyme works fastest."}
+      - {word: "denatured", meaning: "When the active site has changed shape so the enzyme no longer works."}
+    misconceptions:
+      - "All enzymes work best at pH 7."
+  - id: enz-6
+    title: "Enzymes: review and exam practice"
+    summary: "Retrieval and exam-style questions across the unit."
+    objectives:
+      - "Recall and apply all the key ideas about enzymes and digestion."
+    key_content:
+      - "Use the key_content of lessons enz-1 to enz-5 only."
+    keywords:
+      - {word: "enzyme", meaning: "A protein that speeds up a chemical reaction in a living thing."}
+      - {word: "substrate", meaning: "The molecule an enzyme works on."}
+      - {word: "denatured", meaning: "When the active site has changed shape so the enzyme no longer works."}
+      - {word: "optimum", meaning: "The best (temperature or pH) where the enzyme works fastest."}

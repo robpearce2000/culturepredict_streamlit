@@ -1,0 +1,30 @@
+{
+  "_comment": "Fake stand-in for iSAMS sets/profiles. ANONYMOUS: counts and categories only. Never put pupil names here. 'tier' is optional (defaults from set number).",
+  "classes": [
+    {
+      "class_id": "9B1", "name": "9B1", "year": 9, "subject": "biology", "set": 1, "size": 29,
+      "eal_count": 1, "send_count": 2,
+      "send_needs": ["1 pupil with a specific learning difficulty (extra reading time helps)", "1 pupil with ADHD (needs clear short tasks and movement breaks)"],
+      "prior_attainment": "High prior attainment; most working above age-related expectation.",
+      "behaviour_notes": ["Settled, keen and quick; will finish early and then chat.", "A few pupils will challenge the cover teacher with 'we already know this'."]
+    },
+    {
+      "class_id": "9B2", "name": "9B2", "year": 9, "subject": "biology", "set": 2, "size": 27,
+      "eal_count": 3, "send_count": 4,
+      "send_needs": ["2 pupils with reading/processing difficulties", "1 pupil with autism (prefers a clear routine and warning of changes)", "1 pupil with speech and language needs"],
+      "prior_attainment": "Secure at KS3 with a spread; a handful need support with extended writing.",
+      "behaviour_notes": ["Generally cooperative; noisy transitions at the start.", "A small group sit near the back and drift off task unless checked."]
+    },
+    {
+      "class_id": "9B4", "name": "9B4", "year": 9, "subject": "biology", "set": 4, "size": 22,
+      "eal_count": 5, "send_count": 8,
+      "send_needs": ["4 pupils with literacy difficulties", "2 pupils with social, emotional and mental health needs (best with calm, consistent, private redirection)", "1 pupil with ADHD", "1 pupil with a hearing impairment (sits at the front; face the class when speaking)"],
+      "prior_attainment": "Below age-related expectation in literacy; recall is the strength, extended writing the barrier.",
+      "behaviour_notes": ["Can be unsettled by a new adult; routine and praise work well.", "Low-level chatter rises after about 20 minutes on one task: change activity.", "Offer sheets personally; do not hold up pupils' work to the class."]
+    },
+    {
+      "class_id": "10B2", "name": "10B2", "year": 10, "subject": "biology", "set": 2, "size": 26,
+      "eal_count": 2, "send_count": 3, "send_needs": [], "prior_attainment": "", "behaviour_notes": []
+    }
+  ]
+}

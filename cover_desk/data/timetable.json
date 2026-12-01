@@ -1,0 +1,17 @@
+{
+  "_comment": "Fake stand-in for the iSAMS timetable. Lessons repeat every weekday unless 'days' is given. Period lengths differ on purpose.",
+  "periods": {
+    "P1": {"start": "08:50", "end": "09:50"},
+    "P2": {"start": "09:50", "end": "10:45"},
+    "P3": {"start": "11:05", "end": "12:00"},
+    "P4": {"start": "12:00", "end": "12:55"},
+    "P5": {"start": "13:55", "end": "14:45"},
+    "P6": {"start": "14:45", "end": "15:35"}
+  },
+  "lessons": [
+    {"teacher": "Mr Pearce", "period": "P1", "class_id": "9B1", "room": "S3"},
+    {"teacher": "Mr Pearce", "period": "P2", "class_id": "10B2", "room": "S3"},
+    {"teacher": "Mr Pearce", "period": "P3", "class_id": "9B2", "room": "S3"},
+    {"teacher": "Mr Pearce", "period": "P5", "class_id": "9B4", "room": "S3"}
+  ]
+}
