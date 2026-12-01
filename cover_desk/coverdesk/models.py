@@ -18,6 +18,7 @@ class Absence:
     day: date
     periods: list[str]  # periods the teacher will miss
     cover: dict[str, CoverTeacher] = field(default_factory=dict)  # period -> cover teacher
+    teacher_email: str = ""
     # NB: the reason for absence is deliberately NOT modelled. Nobody downstream needs it.
 
 

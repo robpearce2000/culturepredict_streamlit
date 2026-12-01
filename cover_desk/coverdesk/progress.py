@@ -19,6 +19,36 @@ def _explicit_position(scheme: dict, posts: list[Post]) -> Position | None:
     return None
 
 
+def _rank(p: Position):
+    return (-1 if p.idx is None else p.idx, p.status == "complete")
+
+
+def merge_positions(base: Position, extras: list[Position]) -> Position:
+    """The furthest-along of: what the stream says, and cover lessons already planned/delivered."""
+    return max([base, *extras], key=_rank)
+
+
+def planned_positions(packs: list[dict], scheme: dict, class_id: str, before: tuple[str, str],
+                      exclude_id: str | None = None) -> list[Position]:
+    """Cover lessons already planned or delivered for this class before `before` (day, start):
+    so a second absence continues from the first instead of repeating it."""
+    idx = {l["id"]: i for i, l in enumerate(scheme["lessons"])}
+    out = []
+    for r in packs:
+        if (r["class_id"] != class_id or r["id"] == exclude_id or r["lesson_id"] not in idx
+                or r["status"] not in ("generating", "held", "scheduled", "approved", "sent")
+                or (r["day"], r["start"]) >= before):
+            continue
+        outcome = (r.get("feedback") or {}).get("outcome")
+        if outcome == "problem":
+            continue  # lesson didn't happen properly: don't count it as taught
+        status = "partial" if outcome == "part" else "complete"
+        out.append(Position(idx[r["lesson_id"]], status,
+                            f"Continues after cover lesson '{r['lesson_title']}' on {r['day']}"
+                            + (f" (cover teacher reported: {outcome})" if outcome else " (planned, no report yet)") + "."))
+    return out
+
+
 def locate_position(scheme: dict, posts: list[Post], locator=None) -> Position:
     """Explicit tags first; otherwise ask the locator (Claude reading the Classroom stream, or keywords)."""
     pos = _explicit_position(scheme, posts)

@@ -25,7 +25,7 @@ class LocalAbsences(AbsenceProvider):
                 continue
             cover = {p: CoverTeacher(c["name"], c.get("email", ""), c.get("subject_specialist", False))
                      for p, c in rec.get("cover", {}).items()}
-            out.append(Absence(rec["teacher"], day, rec["periods"], cover))
+            out.append(Absence(rec["teacher"], day, rec["periods"], cover, rec.get("teacher_email", "")))
         return out
 
 

@@ -33,14 +33,15 @@ Then create your key file:
 python run.py --absent "Mr Pearce" --date tomorrow --periods P1 P3 P5
 ```
 
-Open `output/<date>/`. For each lesson you get:
+By default every pack is **held for review** (see "Trust" below). For each lesson you get, in `output/<date>/`:
 
 | File | What it is |
 |---|---|
-| `…_P1_9B1_cover_pack.docx` | The cover pack: p1 supervisor sheet, then pupil sheet, then answers (last page) |
-| `…_P1_9B1_cover_pack.eml` | The email to the cover teacher, with the pack attached. Double-click to open in Outlook |
-| `…_email_preview.html` | The email body, viewable in a browser |
-| `…_cover_pack.json` | What Claude returned (useful for debugging) |
+| `…_P1_mrpearce_v1.docx` | The cover pack: p1 supervisor sheet, then pupil sheet, then answers (last page) |
+| `…_review.html` | The one-page review for the head of department: why it's held, where the class is up to, the accuracy verdict, the full lesson with model answers, audit trail |
+| `….json` | What Claude returned (debugging) |
+
+Emails that would be sent (cover pack, reviewer requests, welcome-back note) are saved as `.eml` in `output/outbox/`. Double-click one to open it in Outlook.
 
 No API key yet? Test the plumbing for free with `--offline` (writes a plain pack straight from the scheme, clearly labelled as a test).
 
@@ -57,6 +58,59 @@ Rules baked into the prompt and then **checked in code** (a failed check sends t
 timings add up exactly; supervisor sheet word limit; no equipment/practical wording; every question has an answer; all scheme keywords present; supported sets get a word bank + sentence starters; stretch sets get a challenge section. If the checks still fail after 3 tries, the pack is saved with a "Notes for the department" warning at the end and printed in the terminal.
 
 Practical lessons in the scheme (`practical: true`) are turned into results-analysis lessons using the data you put in `practical_results`.
+
+## Hands-free mode (the ill teacher does nothing)
+
+```bash
+python run.py watch              # checks iSAMS every minute, today + tomorrow, all day
+python run.py watch --once       # one check, then exit (for Task Scheduler / cron every few minutes)
+```
+
+Each check *reconciles* iSAMS with what Cover Desk has already done, so it is safe to run repeatedly:
+
+| iSAMS changes | Cover Desk does |
+|---|---|
+| New absence / new period | Plans the lessons in time order (a class missed twice gets consecutive lessons), writes packs **in parallel** (fast for same-morning absences), gates, sends |
+| Cover teacher swapped | Tells the old one "CANCELLED", sends the same vetted pack to the new one |
+| Absence cancelled / period dropped | Withdraws the pack, sends "CANCELLED" if it had gone out |
+| Timetable change (different class) | Rewrites the pack; the email says UPDATED |
+| Lesson already over (same day) | Skipped |
+| Pack can't be written (API down) | Emails the reviewer "no pack for P3, arrange cover manually"; retries next check |
+
+When all of a teacher's lessons that day are over, they get a **welcome-back note** (what was covered, how it went, what to teach next). Nothing is needed from them.
+
+## Trust: the approval gate
+
+Set `COVER_APPROVAL` in `.env` (or `--approval`):
+
+| Mode | Behaviour |
+|---|---|
+| `review` (default) | A person approves every pack |
+| `auto` | Sends immediately if everything passes |
+| `auto_after:30` | Sends 30 minutes after writing unless a reviewer says no (never later than 10 min before the lesson starts) |
+
+**Whatever the mode, a pack is held for a person if:** it wasn't written and reviewed by Claude (offline), any automatic check still fails, the **accuracy examiner** found an error, the starting point in the scheme is uncertain, or there's no cover teacher email. The accuracy examiner is a second Claude call acting as an AQA examiner: it checks every fact, model answer and mark against *your* `key_content` and the supplied practical data. If it finds errors the pack is rewritten once with those errors as instructions; if errors remain, it is held. If the reviewer doesn't act and the lesson is within an hour, an URGENT reminder goes out.
+
+Reviewers are `COVER_REVIEWER_EMAIL` (comma-separated).
+
+## Running it by email replies
+
+Every email has one-tap reply buttons. The reply subject must contain `COVER <pack id>`; the system reads replies (local version: save the reply as `.eml` into `data/inbox/`, then `python run.py inbox`, or let `watch` do it; the real version will read the shared mailbox through Graph).
+
+| Who | Reply | Effect |
+|---|---|---|
+| Cover teacher | `DONE` / `PART` / `PROBLEM` + a line of notes | Class position advances (PART repeats that lesson next time; PROBLEM isn't counted as taught and alerts the reviewer). Notes go in the welcome-back note |
+| Reviewer | `APPROVE` / `REJECT` | Sends the pack / withdraws it and alerts "no pack, arrange cover" |
+
+Replies are only obeyed from the right person (the pack's cover teacher, or a listed reviewer), so a forwarded or spoofed email can't approve anything.
+
+Other commands: `python run.py status`, `review`, `approve ID`, `reject ID --note "why"`, `regenerate ID`, `feedback ID done|part|problem --note "..."`, `return-notes`.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v     # 24 scenarios; no API key or network needed
+```
 
 ## Connect Google Classroom (read-only)
 
@@ -103,7 +157,12 @@ python run.py --absent "Mr Pearce" --date tomorrow --periods P1 P3 P5 --source c
 
 ```
 run.py                       the command
-coverdesk/pipeline.py        the whole flow; build_default() wires the adapters
+coverdesk/pipeline.py        the reconcile loop; build_default() wires the adapters
+coverdesk/gating.py          when may a pack go out on its own?
+coverdesk/examiner.py        second-pass accuracy review (ClaudeExaminer)
+coverdesk/inbox.py           reads DONE/PART/PROBLEM/APPROVE/REJECT replies (later: Graph mailbox)
+coverdesk/store.py           state + audit trail (JSON now, database later)
+coverdesk/review_page.py     the reviewer's one-page HTML
 coverdesk/adapters/base.py   interfaces: AbsenceProvider, TimetableProvider, ClassProvider, SchemeProvider, Mailer
 coverdesk/adapters/local_json.py   fake iSAMS (JSON)         → later: iSAMS REST API
 coverdesk/adapters/scheme_yaml.py  scheme of work (YAML)
@@ -122,6 +181,10 @@ To go live later you write `IsamsAbsences(AbsenceProvider)` etc. and a `GraphMai
 
 ## Known limits (honest list)
 
-- The real Claude calls and the real Google Classroom login have **not been run live** (no key or Google account in my environment). I tested both with fake clients, including name redaction and position-finding from untagged posts. Run it once and read the three packs critically before trusting it.
+- **Hands-free is real, but "unattended" is earned.** Start in `review`, read the first 20 or so packs, and only move to `auto_after` once you trust them. The examiner is a second opinion from the same family of model, not a guarantee.
+- `watch` is a loop in a terminal on one machine. For a school it must run as a service (or a scheduled `watch --once`) on a server or always-on PC.
+- Reply handling reads a local folder; the shared-mailbox (Graph) reader, real sending, and iSAMS are still to be written against the adapter interfaces.
+
+- The real Claude calls (packs, examiner, position-finding) and the real Google Classroom login have **not been run live** (no key or Google account in my environment). I tested both with fake clients, including name redaction and position-finding from untagged posts. Run it once and read the three packs critically before trusting it.
 - Checks are mechanical. They can't verify the science: a teacher must read the first packs for accuracy against AQA, and the spec reference in the sample scheme should be verified against your spec map.
 - "One page" is enforced by a word limit and tested in LibreOffice; check page 1 in Word the first time.

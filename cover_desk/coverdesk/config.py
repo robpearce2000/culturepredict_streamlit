@@ -17,6 +17,16 @@ EFFORT = os.getenv("COVER_EFFORT", "medium")
 MAIL_FROM = os.getenv("COVER_MAIL_FROM", "covercentre@example.org")
 SCHOOL_NAME = os.getenv("COVER_SCHOOL_NAME", "Example School")
 
+# Approval: review (a person approves every pack) | auto (send if all checks pass) | auto_after:30
+# (send if all checks pass, unless the reviewer objects within 30 minutes). Packs that fail any check
+# or that nobody has verified are ALWAYS held for review, whatever this says.
+APPROVAL = os.getenv("COVER_APPROVAL", "review")
+REVIEWER_EMAILS = [e.strip().lower() for e in os.getenv("COVER_REVIEWER_EMAIL", "hod-science@example.org").split(",") if e.strip()]
+EXAMINER_MODEL = os.getenv("COVER_EXAMINER_MODEL", MODEL)
+STATE_DIR = DATA_DIR / ".state"
+INBOX_DIR = Path(os.getenv("COVER_INBOX_DIR", DATA_DIR / "inbox"))
+WORKERS = int(os.getenv("COVER_WORKERS", "4"))
+
 # Which differentiation tier each set gets. Override per class with "tier" in classes.json.
 TIER_BY_SET = {1: "stretch", 2: "core", 3: "core", 4: "supported"}
 DEFAULT_TIER = "supported"  # sets 5 and below

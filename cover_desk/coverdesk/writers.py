@@ -12,8 +12,9 @@ from .schema import PACK_SCHEMA
 
 class PackWriter(ABC):
     @abstractmethod
-    def write(self, ctx: PackContext) -> dict:
-        """Return a pack dict matching PACK_SCHEMA, plus a '_warnings' list."""
+    def write(self, ctx: PackContext, feedback: list[str] | None = None) -> dict:
+        """Return a pack dict matching PACK_SCHEMA, plus a '_warnings' list.
+        `feedback` = problems a reviewer found in an earlier draft, to be fixed."""
 
 
 class ClaudePackWriter(PackWriter):
@@ -47,11 +48,12 @@ class ClaudePackWriter(PackWriter):
         text = next(b.text for b in msg.content if b.type == "text")
         return json.loads(text)
 
-    def write(self, ctx: PackContext) -> dict:
-        problems: list[str] | None = None
+    def write(self, ctx: PackContext, feedback: list[str] | None = None) -> dict:
+        base = list(feedback or [])
+        problems: list[str] = []
         pack: dict = {}
         for attempt in range(1, self.MAX_ATTEMPTS + 1):
-            pack = self._call(build_user_message(ctx, problems))
+            pack = self._call(build_user_message(ctx, (base + problems) or None))
             problems = checks.check_pack(pack, ctx)
             if not problems:
                 pack["_warnings"] = []
@@ -68,7 +70,7 @@ class ClaudePackWriter(PackWriter):
 class OfflinePackWriter(PackWriter):
     """No API. Builds a plain pack straight from the scheme so you can test docx/email output."""
 
-    def write(self, ctx: PackContext) -> dict:
+    def write(self, ctx: PackContext, feedback: list[str] | None = None) -> dict:
         sl, m = ctx.plan.scheme_lesson, ctx.lesson.minutes
         kws = sl.get("keywords", [])
         settle, pack_away = 5, 5
@@ -103,5 +105,29 @@ class OfflinePackWriter(PackWriter):
             "keywords": [{"word": k["word"], "meaning": k["meaning"]} for k in kws],
             "answers": [{"number": str(i + 1), "answer": k["meaning"]} for i, k in enumerate(kws)],
             "_warnings": ["OFFLINE mode: this pack was not written by Claude."],
+            "_offline": True,
         }
+        return pack
+
+
+class ReviewedPackWriter(PackWriter):
+    """Wraps a writer with an independent accuracy review. If the examiner finds errors the pack is
+    rewritten once with those errors as instructions; if errors remain the pack is flagged (and so held)."""
+
+    def __init__(self, inner: PackWriter, examiner):
+        self.inner, self.examiner = inner, examiner
+
+    def write(self, ctx: PackContext, feedback: list[str] | None = None) -> dict:
+        pack = self.inner.write(ctx, feedback)
+        if pack.get("_offline"):
+            pack["_examiner"] = {"status": "unchecked", "errors": [], "warnings": ["Offline pack: not reviewed."]}
+            return pack
+        res = self.examiner.review(pack, ctx)
+        if res["status"] == "failed":
+            print(f"    examiner found {len(res['errors'])} error(s); rewriting: {res['errors'][0][:90]}")
+            pack = self.inner.write(ctx, (feedback or []) + [f"Accuracy reviewer: {e}" for e in res["errors"]])
+            res = self.examiner.review(pack, ctx)
+        pack["_examiner"] = res
+        if res["status"] == "failed":
+            pack.setdefault("_warnings", []).extend(f"Accuracy review: {e}" for e in res["errors"])
         return pack

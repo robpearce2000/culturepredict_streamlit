@@ -3,6 +3,7 @@
   "absences": [
     {
       "teacher": "Mr Pearce",
+      "teacher_email": "pearce@example.org",
       "date": "tomorrow",
       "periods": ["P1", "P3", "P5"],
       "cover": {

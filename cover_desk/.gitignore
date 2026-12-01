@@ -4,3 +4,5 @@ __pycache__/
 output/*
 !output/.gitkeep
 data/.google/
+data/.state/
+data/inbox/
